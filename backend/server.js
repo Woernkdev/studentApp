@@ -23,6 +23,8 @@ let students = [
     { id: 3, name: "Suresh", course: "Angular" }
 ];
 
+const normalize = (str) => str.replace(/\s+/g, "").toLowerCase();
+
 async function initializeUser() {
     const hashedPassword = await bcrypt.hash("mahesh123", 10);
     users.push({
@@ -119,9 +121,6 @@ app.post("/api/students", verifyToken, (req, res) => {
         });
     }
 
-    // Remove ALL spaces and lowercase for comparison
-    const normalize = (str) => str.replace(/\s+/g, "").toLowerCase();
-
     const isDuplicate = students.some(
         s =>
             normalize(s.name) === normalize(name) &&
@@ -150,6 +149,51 @@ app.post("/api/students", verifyToken, (req, res) => {
     res.status(201).json({
         message: "Student added successfully",
         student: newStudent
+    });
+});
+
+// PUT /api/students/:id - protected endpoint (Edit)
+app.put("/api/students/:id", verifyToken, (req, res) => {
+    const id = Number(req.params.id);
+    const { name, course } = req.body;
+
+    if (!name || !course) {
+        return res.status(400).json({
+            message: "Name and course are required"
+        });
+    }
+
+    const studentIndex = students.findIndex(s => s.id === id);
+
+    if (studentIndex === -1) {
+        return res.status(404).json({
+            message: "Student not found"
+        });
+    }
+
+    // Check duplicates excluding the student being edited
+    const isDuplicate = students.some(
+        s =>
+            s.id !== id &&
+            normalize(s.name) === normalize(name) &&
+            normalize(s.course) === normalize(course)
+    );
+
+    if (isDuplicate) {
+        return res.status(409).json({
+            message: "Student already exists in this course"
+        });
+    }
+
+    students[studentIndex] = {
+        id,
+        name: name.trim().replace(/\s+/g, " "),
+        course: course.trim().replace(/\s+/g, " ")
+    };
+
+    res.json({
+        message: "Student updated successfully",
+        student: students[studentIndex]
     });
 });
 

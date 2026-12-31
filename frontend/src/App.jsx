@@ -15,8 +15,9 @@ function App() {
   const [students, setStudents] = useState([]);
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
+  const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState("");
-  const [popup, setPopup] = useState(null); // { type: "success" | "error", title: "", text: "" }
+  const [popup, setPopup] = useState(null);
 
   // Login and receive the JWT from Express
   const handleLogin = async (e) => {
@@ -63,36 +64,61 @@ function App() {
     }
   };
 
-  // Add a student
-  const addStudent = async (e) => {
+  // Add or Update a student
+  const handleStudentSubmit = async (e) => {
     e.preventDefault();
 
     const trimmedName = name.trim();
     const trimmedCourse = course.trim();
 
     try {
-      await axios.post(
-        `${API}/students`,
-        { name: trimmedName, course: trimmedCourse },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      if (editingId !== null) {
+        // Update existing student
+        await axios.put(
+          `${API}/students/${editingId}`,
+          { name: trimmedName, course: trimmedCourse },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
 
-      setName("");
-      setCourse("");
-      setMessage("Student added successfully!");
-      setPopup({
-        type: "success",
-        title: "Registration Successful",
-        text: `${trimmedName} has been registered for ${trimmedCourse}!`,
-      });
+        setEditingId(null);
+        setName("");
+        setCourse("");
+        setMessage("Student updated successfully!");
+        setPopup({
+          type: "success",
+          title: "Update Successful",
+          text: `${trimmedName} has been updated to ${trimmedCourse}!`,
+        });
+      } else {
+        // Add new student
+        await axios.post(
+          `${API}/students`,
+          { name: trimmedName, course: trimmedCourse },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        setName("");
+        setCourse("");
+        setMessage("Student added successfully!");
+        setPopup({
+          type: "success",
+          title: "Registration Successful",
+          text: `${trimmedName} has been registered for ${trimmedCourse}!`,
+        });
+      }
+
       await fetchStudents();
     } catch (error) {
       const errorMsg =
-        error.response?.data?.message || "Unable to add student";
+        error.response?.data?.message || "Unable to save student";
 
       if (error.response?.status === 409) {
         setPopup({
@@ -107,6 +133,21 @@ function App() {
     }
   };
 
+  // Start editing a row
+  const startEdit = (student) => {
+    setEditingId(student.id);
+    setName(student.name);
+    setCourse(student.course);
+    setMessage("");
+  };
+
+  // Cancel editing
+  const cancelEdit = () => {
+    setEditingId(null);
+    setName("");
+    setCourse("");
+  };
+
   // Delete a student
   const deleteStudent = async (id) => {
     try {
@@ -118,6 +159,10 @@ function App() {
           },
         }
       );
+
+      if (editingId === id) {
+        cancelEdit();
+      }
 
       await fetchStudents();
       setMessage("Student deleted successfully!");
@@ -133,6 +178,7 @@ function App() {
     localStorage.removeItem("token");
     setToken("");
     setStudents([]);
+    cancelEdit();
     setMessage("Logged out successfully");
   };
 
@@ -177,8 +223,10 @@ function App() {
             </button>
           </div>
 
-          <form onSubmit={addStudent} className="add-form">
-            <h3>Add New Student</h3>
+          <form onSubmit={handleStudentSubmit} className="add-form">
+            <h3>
+              {editingId !== null ? "Edit Student" : "Add New Student"}
+            </h3>
 
             <input
               type="text"
@@ -196,9 +244,20 @@ function App() {
               required
             />
 
-            <button type="submit" className="btn-full">
-              Add Student
-            </button>
+            <div className="form-actions">
+              <button type="submit" className="btn-full">
+                {editingId !== null ? "Update Student" : "Add Student"}
+              </button>
+              {editingId !== null && (
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={cancelEdit}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           </form>
 
           <h3>Student List</h3>
@@ -220,12 +279,20 @@ function App() {
                   <td>{student.name}</td>
                   <td>{student.course}</td>
                   <td>
-                    <button
-                      className="btn-delete"
-                      onClick={() => deleteStudent(student.id)}
-                    >
-                      Delete
-                    </button>
+                    <div className="action-btns">
+                      <button
+                        className="btn-edit"
+                        onClick={() => startEdit(student)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="btn-delete"
+                        onClick={() => deleteStudent(student.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
