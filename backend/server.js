@@ -119,14 +119,12 @@ app.post("/api/students", verifyToken, (req, res) => {
         });
     }
 
-    const trimmedName = name.trim();
-    const trimmedCourse = course.trim();
+    const normalize = (str) => str.trim().replace(/\s+/g, " ").toLowerCase();
 
-    // Prevent duplicate entries (same name and course)
     const isDuplicate = students.some(
         s =>
-            s.name.toLowerCase() === trimmedName.toLowerCase() &&
-            s.course.toLowerCase() === trimmedCourse.toLowerCase()
+            normalize(s.name) === normalize(name) &&
+            normalize(s.course) === normalize(course)
     );
 
     if (isDuplicate) {
@@ -135,7 +133,6 @@ app.post("/api/students", verifyToken, (req, res) => {
         });
     }
 
-    // Sequential ID instead of Date.now()
     const nextId =
         students.length > 0
             ? Math.max(...students.map(s => s.id)) + 1
@@ -143,8 +140,8 @@ app.post("/api/students", verifyToken, (req, res) => {
 
     const newStudent = {
         id: nextId,
-        name: trimmedName,
-        course: trimmedCourse
+        name: name.trim().replace(/\s+/g, " "),
+        course: course.trim().replace(/\s+/g, " ")
     };
 
     students.push(newStudent);
