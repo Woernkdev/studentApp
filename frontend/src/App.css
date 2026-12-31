@@ -22,6 +22,16 @@
 .toast-error { background: #dc2626; }
 .toast-info { background: #2563eb; }
 
+/* Glassmorphism blur on cards */
+.navbar,
+.panel,
+.stat-card,
+.login-card,
+.modal-box {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 /* Navbar */
 .navbar {
   display: flex;
@@ -82,10 +92,19 @@
   background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  padding: 36px 32px;
+  padding: 32px 32px 36px;
   width: 100%;
   max-width: 420px;
   box-shadow: var(--card-shadow);
+}
+
+.login-banner-img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-color);
 }
 
 .login-badge {

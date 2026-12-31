@@ -17,7 +17,7 @@ function App() {
   const [popup, setPopup] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // Professional dashboard controls
+  // Dashboard controls
   const [searchQuery, setSearchQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("ALL");
   const [editStudent, setEditStudent] = useState(null);
@@ -289,6 +289,11 @@ function App() {
       {!token ? (
         <main className="login-wrapper">
           <div className="login-card">
+            <img
+              src="/login-banner.png"
+              alt="Student Management Dashboard"
+              className="login-banner-img"
+            />
             <div className="login-badge">Secure Access</div>
             <h1>Welcome Back</h1>
             <p className="login-subtitle">
