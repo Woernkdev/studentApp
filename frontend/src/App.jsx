@@ -82,10 +82,15 @@ function App() {
       setMessage("Student added successfully!");
       await fetchStudents();
     } catch (error) {
-      setMessage(
-        error.response?.data?.message ||
-          "Unable to add student"
-      );
+      const errorMsg =
+        error.response?.data?.message || "Unable to add student";
+
+      if (error.response?.status === 409) {
+        alert(errorMsg); // Shows pop-up for duplicate student
+        setMessage("");
+      } else {
+        setMessage(errorMsg);
+      }
     }
   };
 
