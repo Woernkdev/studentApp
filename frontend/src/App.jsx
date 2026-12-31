@@ -33,19 +33,16 @@ function App() {
     localStorage.setItem("theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
-  // Auto-hide toast
   const showToast = (text, type = "info") => {
     setToast({ text, type });
     setTimeout(() => setToast(null), 2800);
   };
 
-  // Unique courses for filter dropdown & stats
   const uniqueCourses = useMemo(() => {
     const set = new Set(students.map((s) => s.course.trim()));
     return Array.from(set).sort();
   }, [students]);
 
-  // Filtered student list
   const filteredStudents = useMemo(() => {
     return students.filter((s) => {
       const matchesCourse =
@@ -60,7 +57,6 @@ function App() {
     });
   }, [students, searchQuery, courseFilter]);
 
-  // Login
   const handleLogin = async (e) => {
     e.preventDefault();
     setMessage("");
@@ -74,7 +70,7 @@ function App() {
       const receivedToken = response.data.token;
       localStorage.setItem("token", receivedToken);
       setToken(receivedToken);
-      showToast("Signed in successfully", "success");
+      showToast("Welcome to Battleground", "success");
 
       await fetchStudents(receivedToken);
     } catch (error) {
@@ -82,7 +78,6 @@ function App() {
     }
   };
 
-  // Fetch students
   const fetchStudents = async (jwtToken = token, notify = false) => {
     try {
       const response = await axios.get(`${API}/students`, {
@@ -91,13 +86,12 @@ function App() {
         },
       });
       setStudents(response.data.students);
-      if (notify) showToast("Student records refreshed", "success");
+      if (notify) showToast("Battleground roster refreshed", "success");
     } catch (error) {
       setMessage(error.response?.data?.message || "Unable to fetch students");
     }
   };
 
-  // Add student
   const addStudent = async (e) => {
     e.preventDefault();
     const trimmedName = name.trim();
@@ -119,7 +113,7 @@ function App() {
       setPopup({
         type: "success",
         title: "Registration Successful",
-        text: `${trimmedName} has been registered for ${trimmedCourse}.`,
+        text: `${trimmedName} has been enlisted in ${trimmedCourse}.`,
       });
       await fetchStudents();
     } catch (error) {
@@ -138,7 +132,6 @@ function App() {
     }
   };
 
-  // Save edited student
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     if (!editStudent) return;
@@ -180,7 +173,6 @@ function App() {
     }
   };
 
-  // Confirm delete student
   const confirmDelete = async () => {
     if (!deleteTarget) return;
 
@@ -196,17 +188,16 @@ function App() {
       }
 
       setDeleteTarget(null);
-      showToast("Student deleted", "success");
+      showToast("Record removed", "success");
       await fetchStudents();
     } catch (error) {
       showToast(error.response?.data?.message || "Delete failed", "error");
     }
   };
 
-  // Export current filtered list to CSV
   const exportToCSV = () => {
     if (filteredStudents.length === 0) {
-      showToast("No students to export", "error");
+      showToast("No records to export", "error");
       return;
     }
 
@@ -225,14 +216,13 @@ function App() {
 
     const link = document.createElement("a");
     link.href = url;
-    link.download = "students_export.csv";
+    link.download = "battleground_roster.csv";
     link.click();
     URL.revokeObjectURL(url);
 
-    showToast("Exported students_export.csv", "success");
+    showToast("Exported battleground_roster.csv", "success");
   };
 
-  // Logout
   const logout = () => {
     localStorage.removeItem("token");
     setToken("");
@@ -247,16 +237,35 @@ function App() {
 
   return (
     <div className="app-shell">
-      {/* Toast notification */}
       {toast && <div className={`toast toast-${toast.type}`}>{toast.text}</div>}
 
       {/* Top Navigation Bar */}
       <header className="navbar">
         <div className="brand">
-          <div className="brand-logo">SM</div>
+          <div className="brand-logo avengers-logo">
+            <svg
+              viewBox="0 0 64 64"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Avengers Battleground Logo"
+            >
+              <circle
+                cx="32"
+                cy="32"
+                r="27"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="5"
+              />
+              <path
+                d="M34 11 L18 53 H25 L29 42 H41 L43 53 H50 L41 11 Z M31.5 35 L35.5 23 L39.5 35 Z"
+                fill="currentColor"
+              />
+              <path d="M25 38 L46 31 L43 37 L23 44 Z" fill="currentColor" />
+            </svg>
+          </div>
           <div>
-            <div className="brand-title">Student Management</div>
-            <div className="brand-sub">JWT-Secured Portal</div>
+            <div className="brand-title">Battleground</div>
+            <div className="brand-sub">Commanded by CEO Doom</div>
           </div>
         </div>
 
@@ -290,15 +299,15 @@ function App() {
         <main className="login-wrapper">
           <div className="login-card">
             <img
-              src="/login-banner.png"
-              alt="Student Management Dashboard"
+              src="/doom-login.jpg"
+              alt="CEO Doom"
               className="login-banner-img"
             />
-            <div className="login-badge">Secure Access</div>
-            <h1>Welcome Back</h1>
+            <div className="login-badge">CEO Doom — Battleground</div>
+            <h1>Enter Battleground</h1>
             <p className="login-subtitle">
-              Sign in with your administrator credentials to manage student
-              records.
+              Authorized personnel only. Sign in to access the Battleground
+              roster and student command portal.
             </p>
 
             {message && <div className="alert-inline">{message}</div>}
@@ -334,6 +343,41 @@ function App() {
         </main>
       ) : (
         <main className="dashboard">
+          {/* Founders & Warriors Section */}
+          <section className="hero-gallery four-col">
+            <div className="hero-card ceo-card">
+              <img src="/doom-login.jpg" alt="Doctor Doom" />
+              <div className="hero-meta">
+                <strong>Doctor Doom</strong>
+                <span className="status-tag ceo">CEO • Battleground</span>
+              </div>
+            </div>
+
+            <div className="hero-card">
+              <img src="/card-2.avif" alt="Thor" />
+              <div className="hero-meta">
+                <strong>Thor</strong>
+                <span className="status-tag valhalla">In Valhalla</span>
+              </div>
+            </div>
+
+            <div className="hero-card">
+              <img src="/card-1.webp" alt="Captain America aka Nomad" />
+              <div className="hero-meta">
+                <strong>Captain America (Nomad)</strong>
+                <span className="status-tag warrior">Warrior</span>
+              </div>
+            </div>
+
+            <div className="hero-card">
+              <img src="/card-3.jpg" alt="Iron Man" />
+              <div className="hero-meta">
+                <strong>Iron Man</strong>
+                <span className="status-tag lost">Status: Lost</span>
+              </div>
+            </div>
+          </section>
+
           {/* KPI Summary Cards */}
           <section className="stats-grid">
             <div className="stat-card">
@@ -390,7 +434,7 @@ function App() {
           <section className="panel">
             <div className="toolbar">
               <div>
-                <h2>Student Directory</h2>
+                <h2>Battleground Directory</h2>
               </div>
 
               <div className="toolbar-controls">

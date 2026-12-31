@@ -23,6 +23,7 @@ let students = [
     { id: 3, name: "Suresh", course: "Angular" }
 ];
 
+// Remove ALL spaces and lowercase for duplicate checking
 const normalize = (str) => str.replace(/\s+/g, "").toLowerCase();
 
 async function initializeUser() {
@@ -171,7 +172,6 @@ app.put("/api/students/:id", verifyToken, (req, res) => {
         });
     }
 
-    // Check duplicates excluding the student being edited
     const isDuplicate = students.some(
         s =>
             s.id !== id &&
