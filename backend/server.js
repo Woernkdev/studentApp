@@ -119,7 +119,8 @@ app.post("/api/students", verifyToken, (req, res) => {
         });
     }
 
-    const normalize = (str) => str.trim().replace(/\s+/g, " ").toLowerCase();
+    // Remove ALL spaces and lowercase for comparison
+    const normalize = (str) => str.replace(/\s+/g, "").toLowerCase();
 
     const isDuplicate = students.some(
         s =>
