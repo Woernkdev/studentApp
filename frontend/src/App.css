@@ -162,17 +162,25 @@ tbody tr:hover {
 }
 
 .modal-icon {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 14px;
   border-radius: 50%;
-  background-color: #fdecea;
-  color: #d32f2f;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.modal-icon.error {
+  background-color: #fdecea;
+  color: #d32f2f;
+}
+
+.modal-icon.success {
+  background-color: #e8f5e9;
+  color: #2e7d32;
 }
 
 .modal-title {
@@ -190,7 +198,6 @@ tbody tr:hover {
 .modal-btn {
   width: 100%;
   padding: 10px 0;
-  background-color: #1769aa;
   color: #ffffff;
   border: none;
   border-radius: 5px;
@@ -199,8 +206,20 @@ tbody tr:hover {
   cursor: pointer;
 }
 
-.modal-btn:hover {
+.modal-btn.error {
+  background-color: #1769aa;
+}
+
+.modal-btn.error:hover {
   background-color: #104b80;
+}
+
+.modal-btn.success {
+  background-color: #2e7d32;
+}
+
+.modal-btn.success:hover {
+  background-color: #1b5e20;
 }
 
 @keyframes popIn {

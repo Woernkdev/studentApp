@@ -16,7 +16,7 @@ function App() {
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
   const [message, setMessage] = useState("");
-  const [popupMessage, setPopupMessage] = useState("");
+  const [popup, setPopup] = useState(null); // { type: "success" | "error", title: "", text: "" }
 
   // Login and receive the JWT from Express
   const handleLogin = async (e) => {
@@ -67,10 +67,13 @@ function App() {
   const addStudent = async (e) => {
     e.preventDefault();
 
+    const trimmedName = name.trim();
+    const trimmedCourse = course.trim();
+
     try {
       await axios.post(
         `${API}/students`,
-        { name, course },
+        { name: trimmedName, course: trimmedCourse },
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -81,13 +84,22 @@ function App() {
       setName("");
       setCourse("");
       setMessage("Student added successfully!");
+      setPopup({
+        type: "success",
+        title: "Registration Successful",
+        text: `${trimmedName} has been registered for ${trimmedCourse}!`,
+      });
       await fetchStudents();
     } catch (error) {
       const errorMsg =
         error.response?.data?.message || "Unable to add student";
 
       if (error.response?.status === 409) {
-        setPopupMessage(errorMsg); // Opens custom modal pop-up
+        setPopup({
+          type: "error",
+          title: "Duplicate Entry",
+          text: errorMsg,
+        });
         setMessage("");
       } else {
         setMessage(errorMsg);
@@ -222,22 +234,24 @@ function App() {
         </div>
       )}
 
-      {/* Custom Pop-up Modal */}
-      {popupMessage && (
+      {/* Custom Pop-up Modal (Success & Error) */}
+      {popup && (
         <div
           className="modal-overlay"
-          onClick={() => setPopupMessage("")}
+          onClick={() => setPopup(null)}
         >
           <div
             className="modal-box"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-icon">!</div>
-            <h3 className="modal-title">Duplicate Entry</h3>
-            <p className="modal-text">{popupMessage}</p>
+            <div className={`modal-icon ${popup.type}`}>
+              {popup.type === "success" ? "✓" : "!"}
+            </div>
+            <h3 className="modal-title">{popup.title}</h3>
+            <p className="modal-text">{popup.text}</p>
             <button
-              className="modal-btn"
-              onClick={() => setPopupMessage("")}
+              className={`modal-btn ${popup.type}`}
+              onClick={() => setPopup(null)}
             >
               OK
             </button>
