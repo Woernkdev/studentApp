@@ -50,7 +50,6 @@ h3 {
   margin-bottom: 28px;
 }
 
-/* Login form centered, Add New Student left-aligned like the screenshot */
 .login {
   display: flex;
   flex-direction: column;
@@ -134,4 +133,83 @@ td {
 
 tbody tr:hover {
   background-color: #f8fafc;
+}
+
+/* Custom Pop-up Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(11, 25, 44, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-box {
+  background: #ffffff;
+  width: 90%;
+  max-width: 360px;
+  padding: 28px 24px 24px;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  animation: popIn 0.18s ease-out;
+}
+
+.modal-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background-color: #fdecea;
+  color: #d32f2f;
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-title {
+  color: #0b4a78;
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.modal-text {
+  color: #444;
+  font-size: 15px;
+  margin-bottom: 20px;
+}
+
+.modal-btn {
+  width: 100%;
+  padding: 10px 0;
+  background-color: #1769aa;
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modal-btn:hover {
+  background-color: #104b80;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

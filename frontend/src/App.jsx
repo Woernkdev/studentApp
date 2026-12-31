@@ -16,6 +16,7 @@ function App() {
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
   const [message, setMessage] = useState("");
+  const [popupMessage, setPopupMessage] = useState("");
 
   // Login and receive the JWT from Express
   const handleLogin = async (e) => {
@@ -86,7 +87,7 @@ function App() {
         error.response?.data?.message || "Unable to add student";
 
       if (error.response?.status === 409) {
-        alert(errorMsg); // Shows pop-up for duplicate student
+        setPopupMessage(errorMsg); // Opens custom modal pop-up
         setMessage("");
       } else {
         setMessage(errorMsg);
@@ -218,6 +219,29 @@ function App() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Custom Pop-up Modal */}
+      {popupMessage && (
+        <div
+          className="modal-overlay"
+          onClick={() => setPopupMessage("")}
+        >
+          <div
+            className="modal-box"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-icon">!</div>
+            <h3 className="modal-title">Duplicate Entry</h3>
+            <p className="modal-text">{popupMessage}</p>
+            <button
+              className="modal-btn"
+              onClick={() => setPopupMessage("")}
+            >
+              OK
+            </button>
+          </div>
         </div>
       )}
     </div>
