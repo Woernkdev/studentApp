@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import "./App.css";
 
@@ -9,19 +9,21 @@ const API = "http://localhost:5000/api";
 function App() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [token, setToken] = useState(
-    localStorage.getItem("token") || ""
-  );
+  const [token, setToken] = useState(localStorage.getItem("token") || "");
   const [students, setStudents] = useState([]);
   const [name, setName] = useState("");
   const [course, setCourse] = useState("");
   const [message, setMessage] = useState("");
   const [popup, setPopup] = useState(null);
+  const [toast, setToast] = useState(null);
 
-  // Edit modal state
-  const [editStudent, setEditStudent] = useState(null); // { id, name, course }
+  // Professional dashboard controls
+  const [searchQuery, setSearchQuery] = useState("");
+  const [courseFilter, setCourseFilter] = useState("ALL");
+  const [editStudent, setEditStudent] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
-  // Dark / Light mode state
+  // Dark / Light mode
   const [darkMode, setDarkMode] = useState(
     localStorage.getItem("theme") === "dark"
   );
@@ -31,55 +33,73 @@ function App() {
     localStorage.setItem("theme", darkMode ? "dark" : "light");
   }, [darkMode]);
 
-  // Login and receive the JWT from Express
+  // Auto-hide toast
+  const showToast = (text, type = "info") => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 2800);
+  };
+
+  // Unique courses for filter dropdown & stats
+  const uniqueCourses = useMemo(() => {
+    const set = new Set(students.map((s) => s.course.trim()));
+    return Array.from(set).sort();
+  }, [students]);
+
+  // Filtered student list
+  const filteredStudents = useMemo(() => {
+    return students.filter((s) => {
+      const matchesCourse =
+        courseFilter === "ALL" || s.course.trim() === courseFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.course.toLowerCase().includes(q) ||
+        String(s.id).includes(q);
+      return matchesCourse && matchesQuery;
+    });
+  }, [students, searchQuery, courseFilter]);
+
+  // Login
   const handleLogin = async (e) => {
     e.preventDefault();
+    setMessage("");
 
     try {
-      const response = await axios.post(
-        `${API}/login`,
-        { username, password }
-      );
+      const response = await axios.post(`${API}/login`, {
+        username,
+        password,
+      });
 
       const receivedToken = response.data.token;
-
       localStorage.setItem("token", receivedToken);
       setToken(receivedToken);
-      setMessage("Login successful!");
+      showToast("Signed in successfully", "success");
 
       await fetchStudents(receivedToken);
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Login failed"
-      );
+      setMessage(error.response?.data?.message || "Invalid credentials");
     }
   };
 
-  // Call a protected API with the Bearer token
-  const fetchStudents = async (jwtToken = token) => {
+  // Fetch students
+  const fetchStudents = async (jwtToken = token, notify = false) => {
     try {
-      const response = await axios.get(
-        `${API}/students`,
-        {
-          headers: {
-            Authorization: `Bearer ${jwtToken}`,
-          },
-        }
-      );
-
+      const response = await axios.get(`${API}/students`, {
+        headers: {
+          Authorization: `Bearer ${jwtToken}`,
+        },
+      });
       setStudents(response.data.students);
+      if (notify) showToast("Student records refreshed", "success");
     } catch (error) {
-      setMessage(
-        error.response?.data?.message ||
-          "Unable to fetch students"
-      );
+      setMessage(error.response?.data?.message || "Unable to fetch students");
     }
   };
 
-  // Add a new student
+  // Add student
   const addStudent = async (e) => {
     e.preventDefault();
-
     const trimmedName = name.trim();
     const trimmedCourse = course.trim();
 
@@ -96,11 +116,10 @@ function App() {
 
       setName("");
       setCourse("");
-      setMessage("Student added successfully!");
       setPopup({
         type: "success",
         title: "Registration Successful",
-        text: `${trimmedName} has been registered for ${trimmedCourse}!`,
+        text: `${trimmedName} has been registered for ${trimmedCourse}.`,
       });
       await fetchStudents();
     } catch (error) {
@@ -113,17 +132,15 @@ function App() {
           title: "Duplicate Entry",
           text: errorMsg,
         });
-        setMessage("");
       } else {
-        setMessage(errorMsg);
+        showToast(errorMsg, "error");
       }
     }
   };
 
-  // Save edited student from the Edit Modal
+  // Save edited student
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-
     if (!editStudent) return;
 
     const trimmedName = editStudent.name.trim();
@@ -141,11 +158,10 @@ function App() {
       );
 
       setEditStudent(null);
-      setMessage("Student updated successfully!");
       setPopup({
         type: "success",
         title: "Update Successful",
-        text: `${trimmedName} has been updated to ${trimmedCourse}!`,
+        text: `${trimmedName} has been updated to ${trimmedCourse}.`,
       });
       await fetchStudents();
     } catch (error) {
@@ -159,34 +175,61 @@ function App() {
           text: errorMsg,
         });
       } else {
-        setMessage(errorMsg);
+        showToast(errorMsg, "error");
       }
     }
   };
 
-  // Delete a student
-  const deleteStudent = async (id) => {
-    try {
-      await axios.delete(
-        `${API}/students/${id}`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+  // Confirm delete student
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
 
-      if (editStudent?.id === id) {
+    try {
+      await axios.delete(`${API}/students/${deleteTarget.id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (editStudent?.id === deleteTarget.id) {
         setEditStudent(null);
       }
 
+      setDeleteTarget(null);
+      showToast("Student deleted", "success");
       await fetchStudents();
-      setMessage("Student deleted successfully!");
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Delete failed"
-      );
+      showToast(error.response?.data?.message || "Delete failed", "error");
     }
+  };
+
+  // Export current filtered list to CSV
+  const exportToCSV = () => {
+    if (filteredStudents.length === 0) {
+      showToast("No students to export", "error");
+      return;
+    }
+
+    const headers = ["ID", "Name", "Course"];
+    const rows = filteredStudents.map((s) => [
+      s.id,
+      `"${s.name.replace(/"/g, '""')}"`,
+      `"${s.course.replace(/"/g, '""')}"`,
+    ]);
+
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join(
+      "\n"
+    );
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "students_export.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+
+    showToast("Exported students_export.csv", "success");
   };
 
   // Logout
@@ -195,181 +238,284 @@ function App() {
     setToken("");
     setStudents([]);
     setEditStudent(null);
-    setMessage("Logged out successfully");
+    setDeleteTarget(null);
+    setSearchQuery("");
+    setCourseFilter("ALL");
+    setMessage("");
+    showToast("Logged out successfully", "info");
   };
 
   return (
-    <div className="container">
-      <div className="top-bar">
-        <button
-          className="theme-toggle"
-          onClick={() => setDarkMode(!darkMode)}
-        >
-          {darkMode ? "☀️ Light Mode" : "🌙 Dark Mode"}
-        </button>
-      </div>
+    <div className="app-shell">
+      {/* Toast notification */}
+      {toast && <div className={`toast toast-${toast.type}`}>{toast.text}</div>}
 
-      <h1>Secure Student Management</h1>
-      <p className="message">{message}</p>
-
-      {!token ? (
-        <form onSubmit={handleLogin} className="login">
-          <h2>User Login</h2>
-
-          <input
-            type="text"
-            placeholder="Username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-
-          <button type="submit" className="btn-full">
-            Login
-          </button>
-        </form>
-      ) : (
-        <div>
-          <h2>Student Dashboard</h2>
-          <p className="subtitle">JWT Authentication Successful!</p>
-
-          <div className="btn-group">
-            <button onClick={logout}>Logout</button>
-            <button onClick={() => fetchStudents()}>
-              Get Students
-            </button>
+      {/* Top Navigation Bar */}
+      <header className="navbar">
+        <div className="brand">
+          <div className="brand-logo">SM</div>
+          <div>
+            <div className="brand-title">Student Management</div>
+            <div className="brand-sub">JWT-Secured Portal</div>
           </div>
-
-          <form onSubmit={addStudent} className="add-form">
-            <h3>Add New Student</h3>
-
-            <input
-              type="text"
-              placeholder="Student Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-
-            <input
-              type="text"
-              placeholder="Course"
-              value={course}
-              onChange={(e) => setCourse(e.target.value)}
-              required
-            />
-
-            <button type="submit" className="btn-full">
-              Add Student
-            </button>
-          </form>
-
-          <h3>Student List</h3>
-
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Course</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {students.map((student) => (
-                <tr key={student.id}>
-                  <td>{student.id}</td>
-                  <td>{student.name}</td>
-                  <td>{student.course}</td>
-                  <td>
-                    <div className="action-btns">
-                      <button
-                        className="btn-edit"
-                        onClick={() =>
-                          setEditStudent({
-                            id: student.id,
-                            name: student.name,
-                            course: student.course,
-                          })
-                        }
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="btn-delete"
-                        onClick={() => deleteStudent(student.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
+
+        <div className="nav-actions">
+          <button
+            className="btn-ghost"
+            onClick={() => setDarkMode(!darkMode)}
+            title="Toggle theme"
+          >
+            {darkMode ? "☀️ Light" : "🌙 Dark"}
+          </button>
+
+          {token && (
+            <>
+              <button
+                className="btn-ghost"
+                onClick={() => fetchStudents(token, true)}
+              >
+                ↻ Refresh
+              </button>
+              <button className="btn-danger-outline" onClick={logout}>
+                Logout
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* Main Content */}
+      {!token ? (
+        <main className="login-wrapper">
+          <div className="login-card">
+            <div className="login-badge">Secure Access</div>
+            <h1>Welcome Back</h1>
+            <p className="login-subtitle">
+              Sign in with your administrator credentials to manage student
+              records.
+            </p>
+
+            {message && <div className="alert-inline">{message}</div>}
+
+            <form onSubmit={handleLogin} className="login-form">
+              <div className="field">
+                <label>Username</label>
+                <input
+                  type="text"
+                  placeholder="Enter username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label>Password</label>
+                <input
+                  type="password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn-primary btn-full">
+                Sign In
+              </button>
+            </form>
+          </div>
+        </main>
+      ) : (
+        <main className="dashboard">
+          {/* KPI Summary Cards */}
+          <section className="stats-grid">
+            <div className="stat-card">
+              <span className="stat-label">Total Students</span>
+              <span className="stat-value">{students.length}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Active Courses</span>
+              <span className="stat-value">{uniqueCourses.length}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Showing Results</span>
+              <span className="stat-value">{filteredStudents.length}</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Session Status</span>
+              <span className="stat-status">
+                <span className="status-dot" /> Authenticated
+              </span>
+            </div>
+          </section>
+
+          {/* Add New Student Card */}
+          <section className="panel">
+            <div className="panel-header">
+              <h2>Register New Student</h2>
+              <span className="panel-hint">
+                Duplicate names in the same course are automatically blocked.
+              </span>
+            </div>
+
+            <form onSubmit={addStudent} className="add-form-row">
+              <input
+                type="text"
+                placeholder="Student Name (e.g., Rahul Sharma)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+              <input
+                type="text"
+                placeholder="Course (e.g., ReactJS)"
+                value={course}
+                onChange={(e) => setCourse(e.target.value)}
+                required
+              />
+              <button type="submit" className="btn-primary">
+                + Add Student
+              </button>
+            </form>
+          </section>
+
+          {/* Student List Table Card */}
+          <section className="panel">
+            <div className="toolbar">
+              <div>
+                <h2>Student Directory</h2>
+              </div>
+
+              <div className="toolbar-controls">
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search ID, name, or course..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+
+                <select
+                  className="filter-select"
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                >
+                  <option value="ALL">All Courses</option>
+                  {uniqueCourses.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+
+                <button className="btn-secondary" onClick={exportToCSV}>
+                  ↓ Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: "80px" }}>ID</th>
+                    <th>Student Name</th>
+                    <th>Course</th>
+                    <th style={{ width: "170px", textAlign: "right" }}>
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStudents.length === 0 ? (
+                    <tr>
+                      <td colSpan="4" className="empty-state">
+                        No students match your search or filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredStudents.map((student) => (
+                      <tr key={student.id}>
+                        <td className="id-cell">#{student.id}</td>
+                        <td className="name-cell">{student.name}</td>
+                        <td>
+                          <span className="course-badge">{student.course}</span>
+                        </td>
+                        <td>
+                          <div className="action-btns">
+                            <button
+                              className="btn-edit"
+                              onClick={() =>
+                                setEditStudent({
+                                  id: student.id,
+                                  name: student.name,
+                                  course: student.course,
+                                })
+                              }
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="btn-delete"
+                              onClick={() => setDeleteTarget(student)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
       )}
 
       {/* Edit Student Pop-up Modal */}
       {editStudent && (
-        <div
-          className="modal-overlay"
-          onClick={() => setEditStudent(null)}
-        >
-          <div
-            className="modal-box"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="modal-overlay" onClick={() => setEditStudent(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3 className="modal-title">Edit Student</h3>
-            <p className="modal-text">
-              Update details for ID #{editStudent.id}
-            </p>
+            <p className="modal-text">Update details for ID #{editStudent.id}</p>
 
             <form onSubmit={handleSaveEdit} className="edit-modal-form">
-              <input
-                type="text"
-                placeholder="Student Name"
-                value={editStudent.name}
-                onChange={(e) =>
-                  setEditStudent({
-                    ...editStudent,
-                    name: e.target.value,
-                  })
-                }
-                required
-              />
+              <div className="field">
+                <label>Student Name</label>
+                <input
+                  type="text"
+                  value={editStudent.name}
+                  onChange={(e) =>
+                    setEditStudent({ ...editStudent, name: e.target.value })
+                  }
+                  required
+                />
+              </div>
 
-              <input
-                type="text"
-                placeholder="Course"
-                value={editStudent.course}
-                onChange={(e) =>
-                  setEditStudent({
-                    ...editStudent,
-                    course: e.target.value,
-                  })
-                }
-                required
-              />
+              <div className="field">
+                <label>Course</label>
+                <input
+                  type="text"
+                  value={editStudent.course}
+                  onChange={(e) =>
+                    setEditStudent({ ...editStudent, course: e.target.value })
+                  }
+                  required
+                />
+              </div>
 
               <div className="modal-actions">
                 <button
                   type="button"
-                  className="btn-cancel"
+                  className="btn-ghost btn-flex"
                   onClick={() => setEditStudent(null)}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-save">
+                <button type="submit" className="btn-primary btn-flex">
                   Save Changes
                 </button>
               </div>
@@ -378,16 +524,40 @@ function App() {
         </div>
       )}
 
-      {/* Custom Pop-up Modal (Success & Error) */}
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="modal-overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-icon error">!</div>
+            <h3 className="modal-title">Delete Student?</h3>
+            <p className="modal-text">
+              Are you sure you want to remove{" "}
+              <strong>{deleteTarget.name}</strong> ({deleteTarget.course})?
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="btn-ghost btn-flex"
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-delete-solid btn-flex"
+                onClick={confirmDelete}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Success / Duplicate Alert Modal */}
       {popup && (
-        <div
-          className="modal-overlay"
-          onClick={() => setPopup(null)}
-        >
-          <div
-            className="modal-box"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="modal-overlay" onClick={() => setPopup(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <div className={`modal-icon ${popup.type}`}>
               {popup.type === "success" ? "✓" : "!"}
             </div>
