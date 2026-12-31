@@ -119,10 +119,32 @@ app.post("/api/students", verifyToken, (req, res) => {
         });
     }
 
+    const trimmedName = name.trim();
+    const trimmedCourse = course.trim();
+
+    // Prevent duplicate entries (same name and course)
+    const isDuplicate = students.some(
+        s =>
+            s.name.toLowerCase() === trimmedName.toLowerCase() &&
+            s.course.toLowerCase() === trimmedCourse.toLowerCase()
+    );
+
+    if (isDuplicate) {
+        return res.status(409).json({
+            message: "Student already exists in this course"
+        });
+    }
+
+    // Sequential ID instead of Date.now()
+    const nextId =
+        students.length > 0
+            ? Math.max(...students.map(s => s.id)) + 1
+            : 1;
+
     const newStudent = {
-        id: Date.now(),
-        name,
-        course
+        id: nextId,
+        name: trimmedName,
+        course: trimmedCourse
     };
 
     students.push(newStudent);
